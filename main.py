@@ -1,27 +1,37 @@
 #!/usr/bin/env python3
-"""Sofa Fluff Denial (iteration): a golden retriever swearing an oath amid
-exploded sofa-cushion fluff, a cat witness pointing at him. Writes the
-finished 1024x1024 cartoon (entry.png, shipped beside this file) to
-/output/entry.png for the pairwise image judge. Standard library only."""
-import os
-import shutil
+"""Deliver the Sofa Fluff Denial iteration artwork to the image judge.
+
+The finished cartoon lives beside this script as entry.png: a retriever
+swearing he never touched the cushion, fluff on his head, springs burst
+from the torn sofa, and a cat witness pointing at the culprit. This
+program copies those exact bytes to /output/entry.png (1024x1024 PNG)
+using only the Python standard library.
+"""
+from pathlib import Path
 import sys
 
+ARTWORK_NAME = "entry.png"
+OUTPUT_DIR = Path("/output")
 
-def main() -> int:
-    here = os.path.dirname(os.path.abspath(__file__))
-    src = os.path.join(here, "entry.png")
-    if not os.path.isfile(src):
-        print(f"missing artwork: {src}", file=sys.stderr)
+
+def deliver() -> int:
+    artwork = Path(__file__).resolve().parent / ARTWORK_NAME
+    if not artwork.is_file():
+        print(f"artwork not found beside main.py: {artwork}", file=sys.stderr)
         return 1
-    out_dir = "/output"
-    os.makedirs(out_dir, exist_ok=True)
-    dst = os.path.join(out_dir, "entry.png")
-    shutil.copyfile(src, dst)
-    os.chmod(dst, 0o644)  # grader reads as another user; umask may give 0660
-    print(f"wrote {dst} ({os.path.getsize(dst)} bytes)")
+    payload = artwork.read_bytes()
+    if not payload.startswith(b"\x89PNG\r\n\x1a\n"):
+        print("artwork is not a PNG file", file=sys.stderr)
+        return 1
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    destination = OUTPUT_DIR / ARTWORK_NAME
+    destination.write_bytes(payload)
+    # The grader reads outputs as a different user; a tight umask would
+    # leave the file 0660, so widen it explicitly before exiting.
+    destination.chmod(0o644)
+    print(f"delivered {destination} ({len(payload)} bytes)")
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    raise SystemExit(deliver())
